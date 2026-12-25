@@ -761,28 +761,57 @@ class _StoreViewScreenState extends State<StoreViewScreen> {
           : _noteController.text.trim(),
     );
 
-    await context
-        .read<StockProvider>()
-        .addEntry(entry, _selectedProduct!.initialStock);
+    try {
+      await context
+          .read<StockProvider>()
+          .addEntry(entry, _selectedProduct!.initialStock);
 
-    if (mounted) {
-      final savedType = _type;
-      setState(() {
-        _isSaving = false;
-        _billController.clear();
-        _qtyController.clear();
-        _noteController.clear();
-        _type = 'in';
-        _date = DateTime.now();
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor:
-              savedType == 'in' ? AppTheme.success : AppTheme.danger,
-          content: const Text('Entry saved successfully!',
-              style: TextStyle(color: Colors.white)),
-        ),
-      );
+      if (mounted) {
+        final savedType = _type;
+        setState(() {
+          _isSaving = false;
+          _billController.clear();
+          _qtyController.clear();
+          _noteController.clear();
+          _type = 'in';
+          _date = DateTime.now();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor:
+                savedType == 'in' ? AppTheme.success : AppTheme.danger,
+            content: const Text('Entry saved successfully!',
+                style: TextStyle(color: Colors.white)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.error_outline_rounded, color: AppTheme.danger),
+                SizedBox(width: 8),
+                Text('Save Failed', style: TextStyle(fontSize: 16)),
+              ],
+            ),
+            content: Text(
+              'Entry could not be saved. Please check your connection and try again.\n\nError: $e',
+              style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      }
     }
   }
 }

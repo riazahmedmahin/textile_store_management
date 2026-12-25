@@ -102,9 +102,10 @@ class DatabaseHelper {
           .select('*, products(*, sections(*))')
           .eq('product_id', productId)
           .order('date', ascending: false)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .order('id', ascending: false);
 
-      return response.map((m) {
+      final list = (response as List).map((m) {
         final prodMap = m['products'] as Map<String, dynamic>?;
         final secMap = prodMap != null
             ? prodMap['sections'] as Map<String, dynamic>?
@@ -117,6 +118,16 @@ class DatabaseHelper {
           'section_id': secMap?['id'],
         });
       }).toList();
+
+      list.sort((a, b) {
+        final cmp = b.date.compareTo(a.date);
+        if (cmp != 0) return cmp;
+        final cmp2 = b.createdAt.compareTo(a.createdAt);
+        if (cmp2 != 0) return cmp2;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
+
+      return list;
     } catch (e) {
       return [];
     }
@@ -154,7 +165,8 @@ class DatabaseHelper {
 
       final response = await query
           .order('date', ascending: false)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .order('id', ascending: false);
 
       final list = (response as List).map((m) {
         final prodMap = m['products'] as Map<String, dynamic>?;
@@ -170,6 +182,14 @@ class DatabaseHelper {
         });
       }).toList();
 
+      list.sort((a, b) {
+        final cmp = b.date.compareTo(a.date);
+        if (cmp != 0) return cmp;
+        final cmp2 = b.createdAt.compareTo(a.createdAt);
+        if (cmp2 != 0) return cmp2;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
+
       if (sectionId != null) {
         return list.where((e) => e.sectionId == sectionId).toList();
       }
@@ -184,12 +204,16 @@ class DatabaseHelper {
     if (entry.id == null) {
       data.remove('id');
     }
-    final response = await _supabase
-        .from('stock_entries')
-        .insert(data)
-        .select('id')
-        .single();
-    return response['id'] as int;
+    try {
+      final response = await _supabase
+          .from('stock_entries')
+          .insert(data)
+          .select('id')
+          .single();
+      return response['id'] as int;
+    } catch (e) {
+      throw Exception('Failed to save entry to database: $e');
+    }
   }
 
   Future<void> deleteStockEntry(int id) async {
@@ -244,7 +268,11 @@ class DatabaseHelper {
       final results = await Future.wait([
         getSections(),
         getAllProducts(),
-        _supabase.from('stock_entries').select('*, products(*, sections(*))'),
+        _supabase
+            .from('stock_entries')
+            .select('*, products(*, sections(*))')
+            .order('date', ascending: false)
+            .order('created_at', ascending: false),
       ]);
 
       final sections = results[0] as List<AppSection>;
@@ -339,7 +367,9 @@ class DatabaseHelper {
         ..sort((a, b) {
           final cmp = b.date.compareTo(a.date);
           if (cmp != 0) return cmp;
-          return b.createdAt.compareTo(a.createdAt);
+          final cmp2 = b.createdAt.compareTo(a.createdAt);
+          if (cmp2 != 0) return cmp2;
+          return (b.id ?? 0).compareTo(a.id ?? 0);
         });
 
       return {

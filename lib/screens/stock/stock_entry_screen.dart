@@ -371,22 +371,51 @@ class _StockEntryScreenState extends State<StockEntryScreen> {
           : _noteController.text.trim(),
     );
 
-    await context
-        .read<StockProvider>()
-        .addEntry(entry, widget.product.initialStock);
+    try {
+      await context
+          .read<StockProvider>()
+          .addEntry(entry, widget.product.initialStock);
 
-    if (mounted) {
-      setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: isIn ? AppTheme.success : AppTheme.danger,
-          content: Text(
-            '${isIn ? 'Stock In' : 'Stock Out'} saved successfully!',
-            style: const TextStyle(color: Colors.white),
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: isIn ? AppTheme.success : AppTheme.danger,
+            content: Text(
+              '${isIn ? 'Stock In' : 'Stock Out'} saved successfully!',
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
-        ),
-      );
-      Navigator.pop(context);
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.error_outline_rounded, color: AppTheme.danger),
+                SizedBox(width: 8),
+                Text('Save Failed', style: TextStyle(fontSize: 16)),
+              ],
+            ),
+            content: Text(
+              'Entry could not be saved. Please check your connection and try again.\n\nError: $e',
+              style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      }
     }
   }
 }

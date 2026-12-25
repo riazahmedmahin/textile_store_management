@@ -22,8 +22,12 @@ class StockProvider extends ChangeNotifier {
 
   Future<void> loadEntriesForProduct(int productId, double initialStock) async {
     _isLoading = true;
-    notifyListeners();
-    _entriesByProduct[productId] = await _db.getStockEntriesByProduct(productId);
+    // Use Future.microtask to avoid calling notifyListeners during build phase
+    // (this method is often called from initState)
+    Future.microtask(notifyListeners);
+    final entries = await _db.getStockEntriesByProduct(productId);
+    _sortEntries(entries);
+    _entriesByProduct[productId] = entries;
     _currentStock[productId] = await _db.getCurrentStock(productId, initialStock);
     _isLoading = false;
     notifyListeners();
@@ -33,7 +37,9 @@ class StockProvider extends ChangeNotifier {
     list.sort((a, b) {
       final cmp = b.date.compareTo(a.date);
       if (cmp != 0) return cmp;
-      return b.createdAt.compareTo(a.createdAt);
+      final cmp2 = b.createdAt.compareTo(a.createdAt);
+      if (cmp2 != 0) return cmp2;
+      return (b.id ?? 0).compareTo(a.id ?? 0);
     });
   }
 
